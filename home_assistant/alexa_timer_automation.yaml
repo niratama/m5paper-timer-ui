@@ -1,0 +1,47 @@
+# Home Assistant Automation for M5Paper Ultra-Low-Power Alexa Timer
+#
+# Prerequisites:
+#   - HACS "Alexa Media Player" integration installed and configured.
+#   - Replace `media_player.kitchen_echo` with your target Echo device entity_id.
+#   - Ensure `webhook_id` matches `HA_WEBHOOK_ID` in `include/secrets.h`.
+#
+# Test command (from your PC):
+#   curl -X POST http://<HOME_ASSISTANT_IP>:8123/api/webhook/m5paper_timer \
+#     -H "Content-Type: application/json" \
+#     -d '{"seconds": 90, "duration_text": "1分30秒"}'
+
+alias: "M5Paper Alexa Timer Automation"
+description: "Receive timer duration from M5Paper via local Webhook and start an Alexa timer."
+mode: queued
+max: 5
+
+trigger:
+  - platform: webhook
+    webhook_id: m5paper_timer
+    allowed_methods:
+      - POST
+    local_only: true
+
+action:
+  - service: media_player.play_media
+    target:
+      entity_id: media_player.kitchen_echo
+    data:
+      media_content_type: custom
+      media_content_id: >-
+        {%- if trigger.json.duration_text is defined and trigger.json.duration_text -%}
+          {{ trigger.json.duration_text }}のタイマーをセットして
+        {%- elif trigger.json.seconds is defined -%}
+          {%- set total = trigger.json.seconds | int -%}
+          {%- set mins = total // 60 -%}
+          {%- set secs = total % 60 -%}
+          {%- if mins > 0 and secs > 0 -%}
+            {{ mins }}分{{ secs }}秒のタイマーをセットして
+          {%- elif mins > 0 -%}
+            {{ mins }}分のタイマーをセットして
+          {%- else -%}
+            {{ secs }}秒のタイマーをセットして
+          {%- endif -%}
+        {%- elif trigger.json.minutes is defined -%}
+          {{ trigger.json.minutes }}分のタイマーをセットして
+        {%- endif -%}

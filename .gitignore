@@ -1,0 +1,7 @@
+.pio/
+.vscode/
+__pycache__/
+*.pyc
+
+# Local credentials (copy from include/secrets.h.example)
+include/secrets.h
